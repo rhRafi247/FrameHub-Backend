@@ -104,6 +104,29 @@ app.get('/studio-booking/:email', async(req, res)=>{
 })
 
 
+app.patch("/studio/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({ message: "Invalid studio ID" });
+    }
+
+    const updatedData = req.body;
+    // _id ফিল্ড যেন আপডেট না হয় সেজন্য বাদ দেওয়া হলো
+    delete updatedData._id;
+
+    const filter = { _id: new ObjectId(id) };
+    const updateDoc = {
+      $set: updatedData,
+    };
+
+    const result = await studioCollection.updateOne(filter, updateDoc);
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: "Failed to update studio", error: error.message });
+  }
+});
+
 
 
 
