@@ -26,6 +26,11 @@ export async function connectToMongoDB() {
     console.dir(err);
   }
 }
+const mongodbConnect = await connectToMongoDB();
+const db = client.db("frame-hub");
+const studioCollection = db.collection("studio");
+const bookingCollection = db.collection("booking-data");
+
 
 
 
