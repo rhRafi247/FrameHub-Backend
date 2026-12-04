@@ -127,6 +127,40 @@ app.patch("/studio/:id", async (req, res) => {
   }
 });
 
+app.delete("/studio-booking/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+    const email = req.query.email; // ফ্রন্টএন্ড থেকে পাঠানো ইউজারের ইমেইল
+
+    if (!email) {
+      return res.status(400).send({ message: "User email is required" });
+    }
+
+    // আইডি (ObjectId বা String) এবং লগইন করা ইউজারের ইমেইল দুটোই ম্যাচ করবে
+    const idCondition = ObjectId.isValid(id)
+      ? { $or: [{ _id: new ObjectId(id) }, { _id: id }] }
+      : { _id: id };
+
+    const query = {
+      ...idCondition,
+      userEmail: email,
+    };
+
+    const result = await bookingCollection.deleteOne(query);
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: "Failed to delete booking", error: error.message });
+  }
+});
+
+app.delete('/studio/:id', async(req, res)=>{
+  const id = req.params.id
+  const query = {_id: new ObjectId(id)}
+  const result = await studioCollection.deleteOne(query)
+  res.send(result)
+})
+
+
 
 
 
