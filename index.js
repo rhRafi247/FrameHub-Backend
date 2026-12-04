@@ -85,6 +85,25 @@ app.post('/studio', async(req, res)=>{
   res.send(result)
 })
 
+app.post('/studio-booking', async(req, res)=>{
+  const bookingData = req.body
+  const result = await bookingCollection.insertOne(bookingData)
+  res.send(result)
+})
+
+app.get('/studio-booking', async(req, res)=>{
+  const bookingData = await bookingCollection.find({}).toArray();
+  res.send(bookingData)
+})
+
+app.get('/studio-booking/:email', async(req, res)=>{
+  const email = req.params.email
+  const query = {userEmail: email}
+  const result = await bookingCollection.find(query).toArray()
+  res.send(result)
+})
+
+
 
 
 
