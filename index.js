@@ -44,6 +44,27 @@ app.get("/studio", async (req, res) => {
   }
 });
 
+app.get("/studio/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({ message: "Invalid studio ID format" });
+    }
+
+    const query = { _id: new ObjectId(id) };
+    const result = await studioCollection.findOne(query);
+
+    if (!result) {
+      return res.status(404).send({ message: "Studio not found" });
+    }
+
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: "Failed to fetch studio details", error });
+  }
+});
+
 
 
 
