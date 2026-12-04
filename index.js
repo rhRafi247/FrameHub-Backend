@@ -65,6 +65,26 @@ app.get("/studio/:id", async (req, res) => {
   }
 });
 
+app.get("/studios/:email", async (req, res) => {
+  try {
+    const email = req.params.email;
+    const query = { email: email };
+    
+    // findOne এর বদলে find().toArray() ব্যবহার করা হয়েছে
+    const result = await studioCollection.find(query).toArray();
+
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: "Failed to fetch studios", error: error.message });
+  }
+});
+
+app.post('/studio', async(req, res)=>{
+  const studioData = req.body
+  const result = await studioCollection.insertOne(studioData)
+  res.send(result)
+})
+
 
 
 
