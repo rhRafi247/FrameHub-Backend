@@ -31,6 +31,19 @@ const db = client.db("frame-hub");
 const studioCollection = db.collection("studio");
 const bookingCollection = db.collection("booking-data");
 
+app.get("/", (req, res) => {
+  res.send({ message: "It is working!!" });
+});
+
+app.get("/studio", async (req, res) => {
+  try {
+    const studioData = await studioCollection.find({}).toArray();
+    res.send(studioData);
+  } catch (error) {
+    res.status(500).send({ message: "Failed to fetch studios", error });
+  }
+});
+
 
 
 
