@@ -1,0 +1,165 @@
+import express from "express";
+import cors from "cors";
+import "dotenv/config";
+import { MongoClient, ObjectId } from "mongodb";
+import cookieParser from "cookie-parser";
+
+const app = express();
+const port = process.env.PORT || 5000;
+
+app.use(
+  cors({
+    origin: ["http://localhost:3000"],
+    credentials: true,
+  }),
+);
+app.use(express.json());
+app.use(cookieParser());
+
+const client = new MongoClient(process.env.MONGODB_CLIENT_ID);
+export async function connectToMongoDB() {
+  try {
+    await client.connect();
+    console.log("You successfully connected to MongoDB!");
+    return client;
+  } catch (err) {
+    console.dir(err);
+  }
+}
+const mongodbConnect = await connectToMongoDB();
+const db = client.db("frame-hub");
+const studioCollection = db.collection("studio");
+const bookingCollection = db.collection("booking-data");
+
+app.get("/", (req, res) => {
+  res.send({ message: "It is working!!" });
+});
+
+app.get("/studio", async (req, res) => {
+  try {
+    const studioData = await studioCollection.find({}).toArray();
+    res.send(studioData);
+  } catch (error) {
+    res.status(500).send({ message: "Failed to fetch studios", error });
+  }
+});
+
+app.get("/studio/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({ message: "Invalid studio ID format" });
+    }
+
+    const query = { _id: new ObjectId(id) };
+    const result = await studioCollection.findOne(query);
+
+    if (!result) {
+      return res.status(404).send({ message: "Studio not found" });
+    }
+
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: "Failed to fetch studio details", error });
+  }
+});
+
+app.get("/studios/:email", async (req, res) => {
+  try {
+    const email = req.params.email;
+    const query = { email: email };
+    
+    // findOne এর বদলে find().toArray() ব্যবহার করা হয়েছে
+    const result = await studioCollection.find(query).toArray();
+
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: "Failed to fetch studios", error: error.message });
+  }
+});
+
+app.post('/studio', async(req, res)=>{
+  const studioData = req.body
+  const result = await studioCollection.insertOne(studioData)
+  res.send(result)
+})
+
+app.post('/studio-booking', async(req, res)=>{
+  const bookingData = req.body
+  const result = await bookingCollection.insertOne(bookingData)
+  res.send(result)
+})
+app.get('/studio-booking', async(req, res)=>{
+  const bookingData = await bookingCollection.find({}).toArray();
+  res.send(bookingData)
+})
+app.get('/studio-booking/:email', async(req, res)=>{
+  const email = req.params.email
+  const query = {userEmail: email}
+  const result = await bookingCollection.find(query).toArray()
+  res.send(result)
+})
+
+
+app.patch("/studio/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({ message: "Invalid studio ID" });
+    }
+
+    const updatedData = req.body;
+    // _id ফিল্ড যেন আপডেট না হয় সেজন্য বাদ দেওয়া হলো
+    delete updatedData._id;
+
+    const filter = { _id: new ObjectId(id) };
+    const updateDoc = {
+      $set: updatedData,
+    };
+
+    const result = await studioCollection.updateOne(filter, updateDoc);
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: "Failed to update studio", error: error.message });
+  }
+});
+
+app.delete("/studio-booking/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+    const email = req.query.email; // ফ্রন্টএন্ড থেকে পাঠানো ইউজারের ইমেইল
+
+    if (!email) {
+      return res.status(400).send({ message: "User email is required" });
+    }
+
+    // আইডি (ObjectId বা String) এবং লগইন করা ইউজারের ইমেইল দুটোই ম্যাচ করবে
+    const idCondition = ObjectId.isValid(id)
+      ? { $or: [{ _id: new ObjectId(id) }, { _id: id }] }
+      : { _id: id };
+
+    const query = {
+      ...idCondition,
+      userEmail: email,
+    };
+
+    const result = await bookingCollection.deleteOne(query);
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: "Failed to delete booking", error: error.message });
+  }
+});
+
+app.delete('/studio/:id', async(req, res)=>{
+  const id = req.params.id
+  const query = {_id: new ObjectId(id)}
+  const result = await studioCollection.deleteOne(query)
+  res.send(result)
+})
+
+
+
+app.listen(port, () => {
+  console.log(`Server is running on ${port}`);
+});
