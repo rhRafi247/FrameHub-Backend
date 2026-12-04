@@ -161,7 +161,21 @@ app.delete('/studio/:id', async(req, res)=>{
 })
 
 
+// ------------------------------Future Studio--------------------------------
+app.get("/featured-studios", async (req, res) => {
+  try {
+    const result = await studioCollection
+      .find()
+      .limit(5)
+      .toArray();
 
+    res.send(result);
+  } catch (error) {
+    res
+      .status(500)
+      .send({ message: "Failed to fetch featured studios", error: error.message });
+  }
+});
 
 
 
