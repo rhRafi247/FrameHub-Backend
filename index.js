@@ -3,6 +3,9 @@ import cors from "cors";
 import "dotenv/config";
 import { MongoClient, ObjectId } from "mongodb";
 import cookieParser from "cookie-parser";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+// const clientUrl = process.env.CLIENT_URL || "http://localhost:3000";
+// const JWKS = createRemoteJWKSet(new URL(`${clientUrl}/api/auth/jwks`));
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -31,9 +34,8 @@ const db = client.db("frame-hub");
 const studioCollection = db.collection("studio");
 const bookingCollection = db.collection("booking-data");
 
-
-
 const verifyApi = async (req, res, next) => {
+  console.log("verifyApi hit! Header:", req.headers.authorization);
   const authHeader = req.headers.authorization;
 
   // ১. হেডার আছে কি না এবং Bearer দিয়ে শুরু হয়েছে কি না চেক
@@ -63,6 +65,27 @@ const verifyApi = async (req, res, next) => {
   }
 };
 
+// const verifyApi = async (req, res, next) => {
+//   const authHeader = req.headers.authorization;
+
+//   if (!authHeader || !authHeader.startsWith("Bearer ")) {
+//     return res.status(401).send({ msg: "Unauthorized: No token provided" });
+//   }
+
+//   const token = authHeader.split(" ")[1];
+//   if (!token || token === "undefined" || token === "null") {
+//     return res.status(401).send({ msg: "Unauthorized: Invalid token" });
+//   }
+
+//   try {
+//     const { payload } = await jwtVerify(token, JWKS);
+//     req.user = payload;
+//     next();
+//   } catch (error) {
+//     console.error("JWT Verify Error:", error.message);
+//     return res.status(401).send({ msg: "Unauthorized: Token verification failed" });
+//   }
+// };
 
 app.get("/", (req, res) => {
   res.send({ message: "It is working!!" });
@@ -98,46 +121,47 @@ app.get("/studio/:id", async (req, res) => {
   }
 });
 
-app.get("/studios/:email", async (req, res) => {
+app.get("/studios/:email", verifyApi, async (req, res) => {
   try {
     const email = req.params.email;
     const query = { email: email };
-    
+
     // findOne এর বদলে find().toArray() ব্যবহার করা হয়েছে
     const result = await studioCollection.find(query).toArray();
 
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "Failed to fetch studios", error: error.message });
+    res
+      .status(500)
+      .send({ message: "Failed to fetch studios", error: error.message });
   }
 });
 
-app.post('/studio', async(req, res)=>{
-  const studioData = req.body
-  const result = await studioCollection.insertOne(studioData)
-  res.send(result)
-})
+app.post("/studio", verifyApi, async (req, res) => {
+  const studioData = req.body;
+  const result = await studioCollection.insertOne(studioData);
+  res.send(result);
+});
 
-app.post('/studio-booking', async(req, res)=>{
-  const bookingData = req.body
-  const result = await bookingCollection.insertOne(bookingData)
-  res.send(result)
-})
+app.post("/studio-booking", verifyApi, async (req, res) => {
+  const bookingData = req.body;
+  const result = await bookingCollection.insertOne(bookingData);
+  res.send(result);
+});
 
-app.get('/studio-booking', async(req, res)=>{
+app.get("/studio-booking", verifyApi, async (req, res) => {
   const bookingData = await bookingCollection.find({}).toArray();
-  res.send(bookingData)
-})
+  res.send(bookingData);
+});
 
-app.get('/studio-booking/:email', async(req, res)=>{
-  const email = req.params.email
-  const query = {userEmail: email}
-  const result = await bookingCollection.find(query).toArray()
-  res.send(result)
-})
+app.get("/studio-booking/:email", verifyApi, async (req, res) => {
+  const email = req.params.email;
+  const query = { userEmail: email };
+  const result = await bookingCollection.find(query).toArray();
+  res.send(result);
+});
 
-
-app.patch("/studio/:id", async (req, res) => {
+app.patch("/studio/:id", verifyApi, async (req, res) => {
   try {
     const id = req.params.id;
     if (!ObjectId.isValid(id)) {
@@ -156,11 +180,13 @@ app.patch("/studio/:id", async (req, res) => {
     const result = await studioCollection.updateOne(filter, updateDoc);
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "Failed to update studio", error: error.message });
+    res
+      .status(500)
+      .send({ message: "Failed to update studio", error: error.message });
   }
 });
 
-app.delete("/studio-booking/:id", async (req, res) => {
+app.delete("/studio-booking/:id", verifyApi, async (req, res) => {
   try {
     const id = req.params.id;
     const email = req.query.email; // ফ্রন্টএন্ড থেকে পাঠানো ইউজারের ইমেইল
@@ -182,35 +208,32 @@ app.delete("/studio-booking/:id", async (req, res) => {
     const result = await bookingCollection.deleteOne(query);
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "Failed to delete booking", error: error.message });
+    res
+      .status(500)
+      .send({ message: "Failed to delete booking", error: error.message });
   }
 });
 
-app.delete('/studio/:id', async(req, res)=>{
-  const id = req.params.id
-  const query = {_id: new ObjectId(id)}
-  const result = await studioCollection.deleteOne(query)
-  res.send(result)
-})
-
+app.delete("/studio/:id", async (req, res) => {
+  const id = req.params.id;
+  const query = { _id: new ObjectId(id) };
+  const result = await studioCollection.deleteOne(query);
+  res.send(result);
+});
 
 // ------------------------------Future Studio--------------------------------
 app.get("/featured-studios", async (req, res) => {
   try {
-    const result = await studioCollection
-      .find()
-      .limit(5)
-      .toArray();
+    const result = await studioCollection.find().limit(5).toArray();
 
     res.send(result);
   } catch (error) {
-    res
-      .status(500)
-      .send({ message: "Failed to fetch featured studios", error: error.message });
+    res.status(500).send({
+      message: "Failed to fetch featured studios",
+      error: error.message,
+    });
   }
 });
-
-
 
 app.listen(port, () => {
   console.log(`Server is running on ${port}`);
