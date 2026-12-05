@@ -31,6 +31,39 @@ const db = client.db("frame-hub");
 const studioCollection = db.collection("studio");
 const bookingCollection = db.collection("booking-data");
 
+
+
+const verifyApi = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+
+  // ১. হেডার আছে কি না এবং Bearer দিয়ে শুরু হয়েছে কি না চেক
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res
+      .status(401)
+      .send({ msg: "Unauthorized user: No token provided" });
+  }
+
+  // ২. Bearer বাদ দিয়ে মূল টোকেনটি বের করা
+  const token = authHeader.split(" ")[1];
+
+  // ৩. টোকেন খালি বা "undefined" স্ট্রিং কি না চেক
+  if (!token || token === "undefined" || token === "null") {
+    return res.status(401).send({ msg: "Unauthorized user: Invalid token" });
+  }
+
+  const JWKS = createRemoteJWKSet(
+    new URL(`${process.env.CLIENT_URL}/api/auth/jwks`),
+  );
+
+  try {
+    const { payload } = await jwtVerify(token, JWKS);
+    next();
+  } catch (error) {
+    return res.status(500).send({ msg: "Internal Server Problem" });
+  }
+};
+
+
 app.get("/", (req, res) => {
   res.send({ message: "It is working!!" });
 });
